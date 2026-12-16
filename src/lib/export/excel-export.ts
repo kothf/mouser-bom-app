@@ -113,7 +113,7 @@ const DIGIKEY_CUSTOMER_REF_MAX = 48;
 
 /**
  * Rows in the column layout of the supplier's own BOM upload tool
- * (Mouser BOM Tool, DigiKey BOM Manager), so the headers map without
+ * (Mouser BOM Tool, DigiKey BOM Manager, LCSC BOM Tool), so the headers map without
  * manual column matching. Lines with no real part number yet (an
  * unresolved CAD keyword query) are left out: the tool cannot use them.
  */
@@ -138,6 +138,16 @@ export function buildSupplierUploadRows(items: BOMItem[], supplier: Supplier): R
           'Reference Designator': designator,
         };
       }
+      if (supplier === 'lcsc') {
+        return {
+          'Quantity': item.requestedQty,
+          'LCSC Part Number': supplierPn,
+          'Manufacturer Part Number': mpn,
+          'Manufacturer': part?.Manufacturer || '',
+          'Description': description,
+          'Customer Part Number': designator,
+        };
+      }
       return {
         'Mouser Part Number': supplierPn,
         'Manufacturer Part Number': mpn,
@@ -149,7 +159,7 @@ export function buildSupplierUploadRows(items: BOMItem[], supplier: Supplier): R
     });
 }
 
-/** CSV ready to upload to the Mouser BOM Tool or the DigiKey BOM Manager. */
+/** CSV ready to upload to the Mouser BOM Tool, the DigiKey BOM Manager or the LCSC BOM Tool. */
 export function exportBomForSupplierUpload(items: BOMItem[], supplier: Supplier, fileName?: string): number {
   const rows = buildSupplierUploadRows(items, supplier);
   if (rows.length === 0) return 0;

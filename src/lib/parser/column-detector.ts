@@ -20,6 +20,7 @@ const SUPPLIER_PN_ALIASES: Record<Supplier, string[]> = {
     'dkpartnumber',
     'dkpn',
   ],
+  lcsc: ['lcscpartnumber', 'lcscpartno', 'lcscpart', 'lcscpn', 'lcsc', 'lcscpart#', 'lcsc#', 'jlcpcbpart', 'jlcpcbpartnumber', 'jlcpart'],
 };
 
 const MPN_ALIASES = [

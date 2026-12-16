@@ -45,7 +45,7 @@ export const MANUFACTURER_RULES: ManufacturerRule[] = [
   { tier: 1, names: ['littelfuse', 'schurter'], note: 'Fuses' },
   { tier: 1, names: ['hammond'], note: 'Transformers and enclosures' },
   { tier: 2, names: ['yageo'], note: 'Resistors, fine on forums' },
-  { tier: 2, names: ['royal ohm', 'royalohm', 'uniohm'], note: 'Resistors, fine on forums' },
+  { tier: 2, names: ['royal ohm', 'royalohm', 'uniohm', 'uni-royal', 'uniroyal'], note: 'Resistors, fine on forums' },
   { tier: 2, names: ['stackpole'], note: 'Resistors' },
   { tier: 2, names: ['cts'], note: 'Pots; some recent reports of a dead zone' },
   { tier: 2, names: ['alpha'], note: 'Pots; Taiwan-made rated well' },

@@ -52,7 +52,7 @@ export default function Home() {
         {/* API Key Notice Banner */}
         <ApiKeyBanner />
 
-        {/* Mouser / DigiKey BOM selector, with the list actions beside it once a BOM exists */}
+        {/* Mouser / DigiKey / LCSC BOM selector, with the list actions beside it once a BOM exists */}
         <SupplierSwitcher
           actions={
             items.length > 0 && (
@@ -123,7 +123,7 @@ export default function Home() {
                 {
                   icon: <Zap className="w-4 h-4" />,
                   tint: 'text-blue-400 bg-blue-500/10',
-                  title: 'Live Mouser & DigiKey search',
+                  title: 'Live Mouser, DigiKey & LCSC search',
                   body: 'Look up parts by manufacturer part number, distributor part number or keywords, with rate limiting and retries built in. Each supplier keeps its own BOM.',
                 },
                 {
@@ -136,7 +136,7 @@ export default function Home() {
                   icon: <ShoppingCart className="w-4 h-4" />,
                   tint: 'text-violet-400 bg-violet-500/10',
                   title: 'Cart export',
-                  body: 'Send matched Mouser parts straight to a Mouser cart with a checkout link, or copy a quick-add list for the DigiKey cart.',
+                  body: 'Send matched Mouser parts straight to a Mouser cart with a checkout link, copy a quick-add list for the DigiKey cart, or send an LCSC BOM Tool file.',
                 },
               ].map((f) => (
                 <div key={f.title} className="flex gap-3.5">
@@ -155,7 +155,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t border-slate-800/80 py-5 text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>BOM Studio for Mouser &amp; DigiKey</p>
+          <p>BOM Studio for Mouser, DigiKey &amp; LCSC</p>
           <div className="zx-spectrum-badge">
             <span className="zx-rainbow-stripe" aria-hidden="true" />
             <span className="zx-spectrum-text">Designed by Andrey Dumchin - 4X5VA</span>

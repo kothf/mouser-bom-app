@@ -32,6 +32,7 @@ import {
   ArrowLeftRight,
   Key,
   Copy,
+  Download,
 } from 'lucide-react';
 import { BOMItem } from '@/lib/mouser/types';
 import { useBomStore } from '@/store/bom-store';
@@ -40,10 +41,12 @@ import { formatCurrency, formatNumber } from '@/lib/utils';
 import { calculateTierPrice } from '@/lib/mouser/client';
 import { apiPath } from '@/lib/api-path';
 import { SUPPLIER_LABELS, SUPPLIER_SITES } from '@/lib/supplier';
+import { exportBomForSupplierUpload } from '@/lib/export/excel-export';
 import { ExportDropdown } from './ExportDropdown';
 import { FloatingPanel } from './FloatingPanel';
 
 const DIGIKEY_CART_URL = 'https://www.digikey.com/ordering/shoppingcart';
+const LCSC_BOM_TOOL_URL = 'https://www.lcsc.com/bom';
 
 const columnHelper = createColumnHelper<BOMItem>();
 
@@ -207,11 +210,31 @@ export function BomGrid() {
     }
   };
 
+  // LCSC's cart API is for approved dealers only: download a CSV in the LCSC
+  // BOM Tool layout and open the tool, which adds the matched parts to the cart.
+  const handleLcscBomTool = () => {
+    const resolved = items.filter((i) => i.matchedPart?.MouserPartNumber);
+    if (resolved.length === 0) {
+      alert('No resolved parts with LCSC part numbers yet. Please resolve items first.');
+      return;
+    }
+    setCartError(null);
+    const count = exportBomForSupplierUpload(resolved, 'lcsc', 'LCSC_BOM_upload.csv');
+    setCartNotice(
+      `Downloaded LCSC_BOM_upload.csv with ${count} lines (Quantity, LCSC Part Number, Manufacturer Part Number, Customer Part Number). Upload it in the LCSC BOM Tool that just opened, then choose Add to Cart.`
+    );
+    window.open(LCSC_BOM_TOOL_URL, '_blank', 'noopener,noreferrer');
+  };
+
   // Handle Export to Mouser Cart API
   const handleExportToCart = async () => {
     if (items.length === 0) return;
     if (supplier === 'digikey') {
       await handleCopyDigiKeyCart();
+      return;
+    }
+    if (supplier === 'lcsc') {
+      handleLcscBomTool();
       return;
     }
 
@@ -708,7 +731,14 @@ export function BomGrid() {
               <AlertTriangle className="w-4 h-4 text-rose-400" />
             </div>
             <div>
-              {supplier === 'digikey' ? (
+              {supplier === 'lcsc' ? (
+                <>
+                  <p className="text-xs font-semibold text-white">LCSC API Key Rejected or Missing</p>
+                  <p className="text-[11px] text-slate-300">
+                    Please check the <strong>LCSC API key and secret</strong> in Settings, or switch LCSC to the no-key mode.
+                  </p>
+                </>
+              ) : supplier === 'digikey' ? (
                 <>
                   <p className="text-xs font-semibold text-white">DigiKey API Credentials Rejected or Missing</p>
                   <p className="text-[11px] text-slate-300">
@@ -850,10 +880,18 @@ export function BomGrid() {
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : supplier === 'digikey' ? (
               <Copy className="w-3.5 h-3.5" />
+            ) : supplier === 'lcsc' ? (
+              <Download className="w-3.5 h-3.5" />
             ) : (
               <ShoppingCart className="w-3.5 h-3.5" />
             )}
-            <span>{supplier === 'digikey' ? 'Copy DigiKey Cart List' : 'Export to Mouser Cart'}</span>
+            <span>
+              {supplier === 'digikey'
+                ? 'Copy DigiKey Cart List'
+                : supplier === 'lcsc'
+                ? 'Send to LCSC BOM Tool'
+                : 'Export to Mouser Cart'}
+            </span>
           </button>
 
           {/* Delete selected lines */}

@@ -20,6 +20,7 @@ import { getBomStore } from '@/store/bom-store';
 import { apiPath } from '@/lib/api-path';
 import { sanitizeApiKey } from '@/lib/mouser/client';
 import { supplierApiPath } from '@/lib/supplier';
+import type { LcscMode } from '@/lib/lcsc/types';
 
 // Copies text without sending it anywhere; falls back to a hidden textarea where
 // the Clipboard API is unavailable (e.g. a plain-http deployment).
@@ -128,8 +129,12 @@ function SettingsDialog() {
     digikeyClientId,
     digikeyClientSecret,
     digikeyLocaleSite,
+    lcscMode,
+    lcscKey,
+    lcscSecret,
     saveSettings,
     saveDigiKeySettings,
+    saveLcscSettings,
     setIsSettingsOpen,
   } = useSettingsStore();
 
@@ -193,6 +198,43 @@ function SettingsDialog() {
     }
   };
 
+  const [lcMode, setLcMode] = useState<LcscMode>(lcscMode);
+  const [lcKey, setLcKey] = useState(lcscKey);
+  const [lcSecret, setLcSecret] = useState(lcscSecret);
+  const [testingLcsc, setTestingLcsc] = useState(false);
+  const [lcTestResult, setLcTestResult] = useState<{ valid: boolean; message: string } | null>(null);
+
+  const lcscChanged = lcMode !== lcscMode || lcKey.trim() !== lcscKey || lcSecret.trim() !== lcscSecret;
+  const lcscUsable = lcMode === 'public' || Boolean(lcKey.trim() && lcSecret.trim());
+
+  const saveLcsc = () => {
+    saveLcscSettings({ lcscMode: lcMode, lcscKey: lcKey, lcscSecret: lcSecret });
+    const lcscBom = getBomStore('lcsc').getState();
+    if (lcscBom.items.length > 0 && lcscUsable) {
+      lcscBom.resolveAllItems();
+    }
+  };
+
+  const handleTestLcsc = async () => {
+    setTestingLcsc(true);
+    setLcTestResult(null);
+    try {
+      saveLcscSettings({ lcscMode: lcMode, lcscKey: lcKey, lcscSecret: lcSecret });
+      const { headers } = getSupplierSearchHeaders('lcsc');
+      const res = await fetch(supplierApiPath('lcsc', 'verify'), { method: 'POST', headers });
+      const data = await res.json();
+      setLcTestResult({
+        valid: Boolean(data.valid),
+        message: data.valid ? `✓ ${data.message || 'LCSC works'} — saved` : data.message || 'LCSC did not answer',
+      });
+      if (data.valid) saveLcsc();
+    } catch (err: unknown) {
+      setLcTestResult({ valid: false, message: (err as Error).message || 'Verification request failed' });
+    } finally {
+      setTestingLcsc(false);
+    }
+  };
+
   const handleTestKey = async () => {
     const cleanKey = sanitizeApiKey(localSearchKey);
     if (!cleanKey) {
@@ -243,6 +285,7 @@ function SettingsDialog() {
     setLocalCartKey(cleanCart);
     setIsSaving(true);
     if (digikeyChanged) saveDigiKey();
+    if (lcscChanged) saveLcsc();
     await saveSettings({
       searchApiKey: cleanSearch,
       cartApiKey: cleanCart,
@@ -264,6 +307,7 @@ function SettingsDialog() {
 
   const handleClose = () => {
     if (digikeyChanged && dkClientId.trim() && dkClientSecret.trim()) saveDigiKey();
+    if (lcscChanged) saveLcsc();
     // If the user modified the key and it looks valid, persist it silently
     const cleanSearch = sanitizeApiKey(localSearchKey);
     if (cleanSearch && cleanSearch !== searchApiKey) {
@@ -291,7 +335,7 @@ function SettingsDialog() {
             </div>
             <div>
               <h2 className="text-base font-semibold text-white">API & Integration Settings</h2>
-              <p className="text-xs text-slate-400">Configure your Mouser and DigiKey API credentials and rate limits</p>
+              <p className="text-xs text-slate-400">Configure your Mouser, DigiKey and LCSC API access and rate limits</p>
             </div>
           </div>
           <button
@@ -481,6 +525,122 @@ function SettingsDialog() {
                 >
                   {dkTestResult.valid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
                   <span>{dkTestResult.message}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* LCSC access */}
+          <div className="space-y-3 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">LCSC search</label>
+              <a
+                href="https://www.lcsc.com/docs/index.html"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
+              >
+                LCSC API docs <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <div role="radiogroup" aria-label="LCSC search mode" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    value: 'public',
+                    title: 'No key (unofficial)',
+                    body: 'Works right away. Uses public LCSC product data and the jlcsearch index; may stop working if LCSC blocks it.',
+                  },
+                  {
+                    value: 'official',
+                    title: 'Official LCSC API',
+                    body: 'Stable. Needs the key and secret LCSC issues on request (support@lcsc.com).',
+                  },
+                ] as { value: LcscMode; title: string; body: string }[]
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={lcMode === opt.value}
+                  onClick={() => {
+                    setLcMode(opt.value);
+                    setLcTestResult(null);
+                  }}
+                  className={`text-left rounded-lg border px-3 py-2 transition ${
+                    lcMode === opt.value
+                      ? 'border-blue-500 bg-blue-500/10'
+                      : 'border-slate-700 bg-slate-950 hover:border-slate-500'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-xs font-semibold text-white">
+                    <span
+                      className={`w-3 h-3 rounded-full border ${
+                        lcMode === opt.value ? 'border-blue-400 bg-blue-400' : 'border-slate-500'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {opt.title}
+                  </span>
+                  <span className="block mt-1 text-[11px] text-slate-400 leading-snug">{opt.body}</span>
+                </button>
+              ))}
+            </div>
+            {lcMode === 'official' && (
+              <>
+                <p className="text-[11px] text-slate-400">
+                  LCSC issues the key and secret to approved accounts and whitelists the IP address of the server that
+                  calls the API (the one hosting this site). They are saved only in this browser and sent with each
+                  search, never stored on the server.
+                </p>
+                <KeyInput
+                  label="LCSC API Key"
+                  defaultShown
+                  value={lcKey}
+                  onChange={(v) => {
+                    setLcKey(v);
+                    setLcTestResult(null);
+                  }}
+                  placeholder="LCSC API Key"
+                />
+                <KeyInput
+                  label="LCSC API Secret"
+                  value={lcSecret}
+                  onChange={(v) => {
+                    setLcSecret(v);
+                    setLcTestResult(null);
+                  }}
+                  placeholder="LCSC API Secret"
+                />
+              </>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleTestLcsc}
+                disabled={testingLcsc || !lcscUsable}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 border border-slate-700 transition"
+              >
+                {testingLcsc ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking...
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Test LCSC Search
+                  </>
+                )}
+              </button>
+              {lcTestResult && (
+                <div
+                  className={`text-xs flex items-center gap-1.5 px-2.5 py-1 rounded-md ${
+                    lcTestResult.valid
+                      ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800'
+                      : 'bg-rose-950/60 text-rose-300 border border-rose-800'
+                  }`}
+                >
+                  {lcTestResult.valid ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                  <span>{lcTestResult.message}</span>
                 </div>
               )}
             </div>

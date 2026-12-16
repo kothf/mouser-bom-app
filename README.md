@@ -1,11 +1,11 @@
 # BOM Studio 🚀
 
-A responsive full-stack web app for electronics engineers and DIY builders: search components on **Mouser** or **DigiKey**, import a Bill of Materials (part-number BOMs or Tube Amp CAD keyword BOMs), see live USD pricing and stock, pick the best part by fit, manufacturer reputation and price, and send the result to the supplier's cart or BOM tool.
+A responsive full-stack web app for electronics engineers and DIY builders: search components on **Mouser**, **DigiKey** or **LCSC**, import a Bill of Materials (part-number BOMs or Tube Amp CAD keyword BOMs), see live USD pricing and stock, pick the best part by fit, manufacturer reputation and price, and send the result to the supplier's cart or BOM tool.
 
 Current version: **0.4.4**. The version is shown next to "BOM Studio" in the header (read from `package.json`). Live at [aerocat.tech/bom](https://aerocat.tech/bom).
 
 **At a glance**
-- Mouser / DigiKey switcher, each with its own BOM (never mixed).
+- Mouser / DigiKey / LCSC switcher, each with its own BOM (never mixed).
 - Tube Amp CAD keyword import, reading values and ratings from the `Rating / data` column.
 - All prices in USD.
 - Per-line SMD checkbox, row checkboxes with **Delete selected**.
@@ -40,11 +40,16 @@ Releases are built by `.github/workflows/release.yml`: every merge to `main` who
 
 ## ⚡ Key Features
 
-### 0. Mouser and DigiKey, kept apart
-- A **supplier switcher** at the top selects Mouser or DigiKey. Each supplier has its **own BOM**, own browser storage and own cart flow, so results are never mixed in one BOM.
+### 0. Mouser, DigiKey and LCSC, kept apart
+- A **supplier switcher** at the top selects Mouser, DigiKey or LCSC. Each supplier has its **own BOM**, own browser storage and own cart flow, so results are never mixed in one BOM.
 - **BOMs stay in your browser.** They are saved only in this browser's `localStorage` and never sent to the server, so other visitors of a shared deployment cannot see them. A BOM does not follow you to another browser or device.
 - **DigiKey Product Information API v4**: part-number lookup (product details, falling back to exact keyword matches) and keyword search, with OAuth2 client-credentials tokens cached on the server and a rate limiter tuned for DigiKey's 120 requests/minute.
 - **Same features on both**: part-number and keyword search, the SMD box (BOM lines and the add-line dialog), capacitor voltage fallback, value notation retries, Find Alternate ranking, CAD and file import, USD prices, exports, and API keys kept only in the browser. A part number with a Mouser manufacturer prefix (`80-C4AF3BW4470A3FK`) is retried without it on both suppliers. The only difference is the cart (below).
+- **LCSC**, in one of two modes chosen in **Settings → LCSC search**:
+  - **No key (unofficial, default)**: candidates come from the open [jlcsearch](https://jlcsearch.tscircuit.com) index of the JLCPCB/LCSC catalog, then LCSC's public product data gives LCSC's own stock, price breaks (USD), MOQ/multiple, manufacturer and parameters (up to 15 lookups per search, cached 15 minutes). It needs nothing, but it is unofficial and may stop working if either service changes or blocks the server, and the index is SMD-heavy (many through-hole and tube-amp parts are missing).
+  - **Official LCSC API** (`ips.lcsc.com`): covers the whole catalog. LCSC issues a key and secret on request (support@lcsc.com, with company details) and whitelists the IP of the server that calls it (the one hosting this site). Requests are signed with `sha1(key=…&nonce=…&secret=…&timestamp=…)`. The key and secret stay in the visitor's browser like the other suppliers' keys.
+  - LCSC part numbers (`C25804`) are looked up directly; manufacturer part numbers through search.
+- **LCSC cart**: LCSC's cart API is for approved dealers, so **Send to LCSC BOM Tool** downloads `LCSC_BOM_upload.csv` (`Quantity, LCSC Part Number, Manufacturer Part Number, Manufacturer, Description, Customer Part Number`) and opens https://www.lcsc.com/bom, which adds the parts to the cart.
 - **DigiKey cart**: DigiKey has no public cart API comparable to Mouser's, so **Copy DigiKey Cart List** copies `Quantity, DigiKey Part Number, Customer Reference` lines and opens the DigiKey cart for pasting.
 
 ### 0b. Tube Amp CAD import by keywords
@@ -115,6 +120,7 @@ mouser-bom-app/
 │   │   │   │   ├── search/{partnumber,keyword,batch}/route.ts  # Mouser Search API proxy (rate-limited)
 │   │   │   │   ├── cart/create/route.ts       # Mouser Cart API proxy
 │   │   │   │   └── verify/route.ts            # API key validation
+│   │   │   ├── lcsc/{search/{partnumber,keyword},verify}/route.ts  # LCSC (official API or no-key)
 │   │   │   └── digikey/
 │   │   │       ├── search/{partnumber,keyword}/route.ts  # DigiKey Product Information v4 proxy
 │   │   │       └── verify/route.ts            # OAuth credential check
@@ -124,7 +130,7 @@ mouser-bom-app/
 │   │   └── page.tsx                           # Main dashboard
 │   ├── components/
 │   │   ├── Navbar.tsx                         # Header, version label, status
-│   │   ├── SupplierSwitcher.tsx               # Mouser / DigiKey switch
+│   │   ├── SupplierSwitcher.tsx               # Mouser / DigiKey / LCSC switch
 │   │   ├── FileUploadZone.tsx                 # Drag-and-drop & text ingestion
 │   │   ├── ColumnMappingModal.tsx             # Header mapping & preview
 │   │   ├── CadKeywordImport.tsx               # Tube Amp CAD keyword import
@@ -138,6 +144,7 @@ mouser-bom-app/
 │   │   └── ApiKeyBanner.tsx                   # API key / demo mode notice
 │   ├── lib/
 │   │   ├── mouser/                            # Mouser client, price math, rate limiter, types
+│   │   ├── lcsc/                              # LCSC client (signed official API / no-key) & normalisation
 │   │   ├── digikey/                           # DigiKey OAuth client & normalisation to the common part shape
 │   │   ├── currency/usd.ts                    # Server-side conversion to USD
 │   │   ├── currency/convert.ts                # Rate math shared by server and browser
@@ -204,7 +211,7 @@ npm test        # vitest: CAD keyword parser (incl. a real GUB-245-01 BOM fixtur
 
 ## 📖 User Workflow
 
-0. **Pick a supplier**: choose Mouser or DigiKey at the top. Each has its own BOM.
+0. **Pick a supplier**: choose Mouser, DigiKey or LCSC at the top. Each has its own BOM.
 1. **Upload BOM**: Drag and drop an `.xlsx`, `.csv`, or `.txt` file, or click **"IoT Sensor Node"** to load a sample.
 2. **Review Header Mapping**: The modal auto-detects Part Number, Quantity, and Designators. Confirm and click **"Import & Query Mouser"**.
 3. **Inspect Real-Time Pricing & Stock**:

@@ -45,7 +45,7 @@ export function Navbar() {
                 )}
               </span>
               <span className="hidden sm:block text-[11px] text-slate-500 truncate">
-                Parts search &amp; carts for Mouser and DigiKey
+                Parts search &amp; carts for Mouser, DigiKey and LCSC
               </span>
             </div>
           </div>

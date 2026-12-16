@@ -179,6 +179,7 @@ function isHeaderRowText(line: string): boolean {
     'mouser pn',
     'digi-key part',
     'digikey part',
+    'lcsc part',
     'mfr part',
     'manufacturer part',
     'mpn',
@@ -196,7 +197,7 @@ function isHeaderRowText(line: string): boolean {
   for (const kw of headerKeywords) {
     if (norm.includes(kw)) matches++;
   }
-  return matches >= 2 || (matches >= 1 && /^(mouser\s*part|digi-?key\s*part|part\s*(number|#|no)?|mpn)/i.test(line.trim()));
+  return matches >= 2 || (matches >= 1 && /^(mouser\s*part|digi-?key\s*part|lcsc\s*part|part\s*(number|#|no)?|mpn)/i.test(line.trim()));
 }
 
 export function parseTextContent(text: string, fileName: string = 'pasted_bom.txt'): ParsedRawFile {

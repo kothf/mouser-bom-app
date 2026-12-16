@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'BOM Studio | Mouser & DigiKey parts search, pricing and carts',
+  title: 'BOM Studio | Mouser, DigiKey & LCSC parts search, pricing and carts',
   description:
-    'Import a Bill of Materials, look up live stock and volume pricing on Mouser and DigiKey, and send the result to a shopping cart.',
+    'Import a Bill of Materials, look up live stock and volume pricing on Mouser, DigiKey and LCSC, and send the result to a shopping cart.',
 };
 
 export default function RootLayout({

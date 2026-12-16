@@ -34,7 +34,8 @@ export function ExportDropdown() {
   if (items.length === 0) return null;
 
   const label = SUPPLIER_LABELS[supplier];
-  const uploadTool = supplier === 'digikey' ? 'DigiKey BOM Manager' : 'Mouser BOM Tool';
+  const uploadTool =
+    supplier === 'digikey' ? 'DigiKey BOM Manager' : supplier === 'lcsc' ? 'LCSC BOM Tool' : 'Mouser BOM Tool';
 
   const handleSupplierUpload = () => {
     const count = exportBomForSupplierUpload(items, supplier);

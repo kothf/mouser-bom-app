@@ -16,6 +16,7 @@ export function ApiKeyBanner() {
   }
 
   const isDigiKey = supplier === 'digikey';
+  const isLcsc = supplier === 'lcsc';
 
   return (
     <div
@@ -26,9 +27,15 @@ export function ApiKeyBanner() {
         <AlertCircle className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
         <p className="text-xs text-slate-300 leading-relaxed">
           <span className="font-semibold text-amber-200">
-            {isDigiKey ? 'DigiKey API credentials are not set.' : 'Mouser Search API key is not set.'}
+            {isLcsc
+              ? 'LCSC API key and secret are not set.'
+              : isDigiKey
+              ? 'DigiKey API credentials are not set.'
+              : 'Mouser Search API key is not set.'}
           </span>{' '}
-          {isDigiKey
+          {isLcsc
+            ? 'LCSC is set to use the official API. Add the key and secret LCSC issued you, or switch LCSC to the no-key mode in Settings.'
+            : isDigiKey
             ? 'Add the Client ID and Client Secret of your DigiKey API app (Product Information v4) to get live stock and pricing.'
             : 'Add your Mouser Search API key to get live stock, volume price breaks and Mouser carts.'}
         </p>
@@ -40,7 +47,7 @@ export function ApiKeyBanner() {
         className="inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 transition self-start sm:self-auto"
       >
         <Key className="w-3.5 h-3.5" />
-        {isDigiKey ? 'Add DigiKey credentials' : 'Add API key'}
+        {isLcsc ? 'Open LCSC settings' : isDigiKey ? 'Add DigiKey credentials' : 'Add API key'}
       </button>
     </div>
   );

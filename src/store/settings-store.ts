@@ -1,11 +1,20 @@
 import { create } from 'zustand';
 import { sanitizeApiKey } from '@/lib/mouser/client';
 import { Supplier } from '@/lib/supplier';
+import type { LcscMode } from '@/lib/lcsc/types';
+
+export type { LcscMode };
 
 export interface DigiKeySettings {
   digikeyClientId: string;
   digikeyClientSecret: string;
   digikeyLocaleSite: string;
+}
+
+export interface LcscSettings {
+  lcscMode: LcscMode;
+  lcscKey: string;
+  lcscSecret: string;
 }
 
 export interface SettingsState {
@@ -20,6 +29,10 @@ export interface SettingsState {
   digikeyClientId: string;
   digikeyClientSecret: string;
   digikeyLocaleSite: string;
+
+  lcscMode: LcscMode;
+  lcscKey: string;
+  lcscSecret: string;
 
   // CAD keyword import rules (empty string = built-in defaults)
   cadCategoriesText: string;
@@ -37,6 +50,7 @@ export interface SettingsState {
     maxConcurrency: number;
   }) => Promise<void>;
   saveDigiKeySettings: (settings: DigiKeySettings) => void;
+  saveLcscSettings: (settings: LcscSettings) => void;
   saveCadRules: (categoriesText: string, columnsText: string) => void;
   loadFromStorage: () => Promise<void>;
 }
@@ -64,6 +78,9 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   digikeyClientId: '',
   digikeyClientSecret: '',
   digikeyLocaleSite: 'US',
+  lcscMode: 'public',
+  lcscKey: '',
+  lcscSecret: '',
   cadCategoriesText: '',
   cadColumnsText: '',
 
@@ -126,6 +143,16 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     mergeIntoStorage({ ...clean });
   },
 
+  saveLcscSettings: (settings: LcscSettings) => {
+    const clean: LcscSettings = {
+      lcscMode: settings.lcscMode === 'official' ? 'official' : 'public',
+      lcscKey: cleanCredential(settings.lcscKey),
+      lcscSecret: cleanCredential(settings.lcscSecret),
+    };
+    set(clean);
+    mergeIntoStorage({ ...clean });
+  },
+
   saveCadRules: (categoriesText: string, columnsText: string) => {
     set({ cadCategoriesText: categoriesText, cadColumnsText: columnsText });
     mergeIntoStorage({ cadCategoriesText: categoriesText, cadColumnsText: columnsText });
@@ -145,6 +172,9 @@ export const useSettingsStore = create<SettingsState>((set) => ({
           digikeyClientId: cleanCredential(parsed.digikeyClientId),
           digikeyClientSecret: cleanCredential(parsed.digikeyClientSecret),
           digikeyLocaleSite: cleanCredential(parsed.digikeyLocaleSite) || 'US',
+          lcscMode: parsed.lcscMode === 'official' ? 'official' : 'public',
+          lcscKey: cleanCredential(parsed.lcscKey),
+          lcscSecret: cleanCredential(parsed.lcscSecret),
           cadCategoriesText: typeof parsed.cadCategoriesText === 'string' ? parsed.cadCategoriesText : '',
           cadColumnsText: typeof parsed.cadColumnsText === 'string' ? parsed.cadColumnsText : '',
         });
@@ -189,6 +219,19 @@ export function getSupplierSearchHeaders(
     return { headers, hasCredentials: Boolean(clientId && clientSecret) };
   }
 
+  if (supplier === 'lcsc') {
+    const mode: LcscMode = (state.lcscMode || stored.lcscMode) === 'official' ? 'official' : 'public';
+    headers['x-lcsc-mode'] = mode;
+    if (mode === 'public') return { headers, hasCredentials: true };
+    const key = state.lcscKey || cleanCredential(stored.lcscKey);
+    const secret = state.lcscSecret || cleanCredential(stored.lcscSecret);
+    if (key && secret) {
+      headers['x-lcsc-key'] = key;
+      headers['x-lcsc-secret'] = secret;
+    }
+    return { headers, hasCredentials: Boolean(key && secret) };
+  }
+
   const key =
     explicitMouserKey?.trim() || state.searchApiKey?.trim() || sanitizeApiKey(stored.searchApiKey || '');
   if (key) headers['x-mouser-search-key'] = key;
@@ -198,12 +241,19 @@ export function getSupplierSearchHeaders(
 /** True when the browser holds search credentials for a supplier. */
 export function useSupplierConnected(supplier: Supplier): boolean {
   return useSettingsStore((s) =>
-    supplier === 'digikey' ? Boolean(s.digikeyClientId && s.digikeyClientSecret) : Boolean(s.searchApiKey?.trim())
+    supplier === 'digikey'
+      ? Boolean(s.digikeyClientId && s.digikeyClientSecret)
+      : supplier === 'lcsc'
+      ? s.lcscMode !== 'official' || Boolean(s.lcscKey && s.lcscSecret)
+      : Boolean(s.searchApiKey?.trim())
   );
 }
 
 /** Message shown when a supplier has no search credentials. */
 export function missingCredentialsMessage(supplier: Supplier): string {
+  if (supplier === 'lcsc') {
+    return 'LCSC API key and secret are not configured. Please open Settings to enter them, or switch LCSC to the no-key mode.';
+  }
   return supplier === 'digikey'
     ? 'DigiKey Client ID and Client Secret are not configured. Please open Settings to enter them.'
     : 'Mouser Search API Key is not configured. Please open Settings to enter your key.';

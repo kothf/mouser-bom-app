@@ -48,5 +48,8 @@ export function mountingScore(part: MouserPart, wantSmd: boolean): number {
  */
 export function mountingKeyword(supplier: Supplier, wantSmd: boolean): string {
   if (supplier === 'digikey') return wantSmd ? 'surface mount' : 'through hole';
+  // LCSC writes "SMD" in SMD packages and "Through Hole" in leaded resistor
+  // and ceramic categories; the plain query is tried too when nothing fits.
+  if (supplier === 'lcsc') return wantSmd ? 'SMD' : 'Through Hole';
   return wantSmd ? 'SMD' : '';
 }
