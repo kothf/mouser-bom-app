@@ -5,6 +5,12 @@ import { SUPPLIERS, SUPPLIER_LABELS, Supplier } from '@/lib/supplier';
 import { useSupplierStore } from '@/store/supplier-store';
 import { useBomItemCount } from '@/store/bom-store';
 
+const SUPPLIER_DOT: Record<Supplier, string> = {
+  mouser: 'bg-blue-400',
+  digikey: 'bg-rose-400',
+  lcsc: 'bg-sky-300',
+};
+
 function SupplierTab({ supplier }: { supplier: Supplier }) {
   const { activeSupplier, setActiveSupplier } = useSupplierStore();
   const count = useBomItemCount(supplier);
@@ -20,7 +26,7 @@ function SupplierTab({ supplier }: { supplier: Supplier }) {
       }`}
     >
       <span
-        className={`w-1.5 h-1.5 rounded-full ${supplier === 'mouser' ? 'bg-blue-400' : 'bg-rose-400'} ${
+        className={`w-1.5 h-1.5 rounded-full ${SUPPLIER_DOT[supplier]} ${
           isActive ? '' : 'opacity-50'
         }`}
         aria-hidden="true"

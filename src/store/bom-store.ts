@@ -66,6 +66,7 @@ export interface BomState {
 const STORAGE_KEYS: Record<Supplier, { items: string; cart: string }> = {
   mouser: { items: 'mouser_bom_items_v1', cart: 'mouser_bom_cart_v1' },
   digikey: { items: 'digikey_bom_items_v1', cart: 'digikey_bom_cart_v1' },
+  lcsc: { items: 'lcsc_bom_items_v1', cart: 'lcsc_bom_cart_v1' },
 };
 
 // Re-exported for the tests and callers that import it from the store.
@@ -654,6 +655,7 @@ function createBomStore(supplier: Supplier) {
 const bomStores: Record<Supplier, ReturnType<typeof createBomStore>> = {
   mouser: createBomStore('mouser'),
   digikey: createBomStore('digikey'),
+  lcsc: createBomStore('lcsc'),
 };
 
 /** Direct access to one supplier's BOM store (outside React or for a non-active supplier). */
